@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 // This is the starting point of the Bali Sathi app.
@@ -202,10 +205,16 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  void _openCameraPlaceholder(BuildContext context) {
+  Future<void> _pickImage(BuildContext context, ImageSource source) async {
+    final XFile? pickedFile = await ImagePicker().pickImage(source: source);
+    // If the user cancels camera or gallery, stay on Home with no error.
+    if (pickedFile == null || !context.mounted) {
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => const CameraPlaceholderScreen(),
+        builder: (_) => PhotoPreviewScreen(imagePath: pickedFile.path),
       ),
     );
   }
@@ -267,7 +276,8 @@ class HomeScreen extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
-                            onPressed: () => _openCameraPlaceholder(context),
+                            onPressed: () =>
+                                _pickImage(context, ImageSource.camera),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF2E7D32),
                               foregroundColor: Colors.white,
@@ -315,7 +325,8 @@ class HomeScreen extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
-                            onPressed: () => _openCameraPlaceholder(context),
+                            onPressed: () =>
+                                _pickImage(context, ImageSource.gallery),
                             icon: const Icon(Icons.photo_library, size: 28),
                             label: Text(
                               language.galleryButtonTitle,
@@ -356,9 +367,14 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// Placeholder page shown until the camera feature is added.
-class CameraPlaceholderScreen extends StatelessWidget {
-  const CameraPlaceholderScreen({super.key});
+// Simple preview screen showing the selected or captured tomato photo.
+class PhotoPreviewScreen extends StatelessWidget {
+  const PhotoPreviewScreen({
+    super.key,
+    required this.imagePath,
+  });
+
+  final String imagePath;
 
   @override
   Widget build(BuildContext context) {
@@ -372,43 +388,10 @@ class CameraPlaceholderScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Photo khichne page chadai aaudai cha',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1B5E20),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                SizedBox(
-                  width: 180,
-                  height: 56,
-                  child: ElevatedButton.icon(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back, size: 24),
-                    label: const Text(
-                      'Back',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2E7D32),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.all(16),
+            child: Image.file(
+              File(imagePath),
+              fit: BoxFit.contain,
             ),
           ),
         ),
