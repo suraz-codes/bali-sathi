@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'disease_service.dart';
+
 // This is the starting point of the Bali Sathi app.
 void main() {
   runApp(const BaliSathiApp());
@@ -66,6 +68,28 @@ enum AppLanguage {
         return 'ग्यालरी से फोटो छानो';
       case AppLanguage.english:
         return 'Choose from Gallery';
+    }
+  }
+
+  String get checkDiseaseButtonTitle {
+    switch (this) {
+      case AppLanguage.nepali:
+        return 'रोग जाँच्नुस्';
+      case AppLanguage.tharu:
+        return 'रोग चेक करो';
+      case AppLanguage.english:
+        return 'Check Disease';
+    }
+  }
+
+  String get goBackButtonTitle {
+    switch (this) {
+      case AppLanguage.nepali:
+        return 'ब्याक जानुस्';
+      case AppLanguage.tharu:
+        return 'फेन से सुरु करो';
+      case AppLanguage.english:
+        return 'Go Back';
     }
   }
 }
@@ -214,7 +238,10 @@ class HomeScreen extends StatelessWidget {
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PhotoPreviewScreen(imagePath: pickedFile.path),
+        builder: (_) => PhotoPreviewScreen(
+          language: language,
+          imagePath: pickedFile.path,
+        ),
       ),
     );
   }
@@ -367,14 +394,45 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// Simple preview screen showing the selected or captured tomato photo.
-class PhotoPreviewScreen extends StatelessWidget {
+// Preview screen showing the selected or captured tomato photo with a Check Disease button.
+class PhotoPreviewScreen extends StatefulWidget {
   const PhotoPreviewScreen({
     super.key,
+    required this.language,
     required this.imagePath,
   });
 
+  final AppLanguage language;
   final String imagePath;
+
+  @override
+  State<PhotoPreviewScreen> createState() => _PhotoPreviewScreenState();
+}
+
+class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
+  bool _isChecking = false;
+
+  Future<void> _onCheckDisease() async {
+    if (_isChecking) {
+      return;
+    }
+
+    setState(() => _isChecking = true);
+    final String result = await checkDisease(File(widget.imagePath));
+    if (!mounted) {
+      return;
+    }
+
+    setState(() => _isChecking = false);
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => DiseaseResultScreen(
+          language: widget.language,
+          diseaseName: result,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -386,12 +444,132 @@ class PhotoPreviewScreen extends StatelessWidget {
         elevation: 0,
       ),
       body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Image.file(
+                    File(widget.imagePath),
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isChecking ? null : _onCheckDisease,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2E7D32),
+                    disabledBackgroundColor: const Color(0xFF2E7D32),
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor: Colors.white,
+                    elevation: 3,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 20,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: _isChecking
+                      ? const SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          widget.language.checkDiseaseButtonTitle,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Simple demo result screen shown after checking a tomato photo.
+class DiseaseResultScreen extends StatelessWidget {
+  const DiseaseResultScreen({
+    super.key,
+    required this.language,
+    required this.diseaseName,
+  });
+
+  final AppLanguage language;
+  final String diseaseName;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Image.file(
-              File(imagePath),
-              fit: BoxFit.contain,
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  size: 96,
+                  color: Color(0xFFE65100),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  diseaseName,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1B5E20),
+                  ),
+                ),
+                const SizedBox(height: 40),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () =>
+                        Navigator.of(context).popUntil((route) => route.isFirst),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2E7D32),
+                      foregroundColor: Colors.white,
+                      elevation: 3,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 20,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    child: Text(
+                      language.goBackButtonTitle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

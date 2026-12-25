@@ -50,39 +50,63 @@ void main() {
     expect(find.text('Choose from Gallery'), findsOneWidget);
   });
 
-  testWidgets('Photo preview screen shows image, back button, and no text', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const PhotoPreviewScreen(
-                      imagePath: 'nonexistent.jpg',
+  testWidgets(
+    'Preview screen runs disease check and returns home from result screen',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PhotoPreviewScreen(
+                        language: AppLanguage.nepali,
+                        imagePath: 'nonexistent.jpg',
+                      ),
                     ),
-                  ),
-                );
-              },
-              child: const Text('Open'),
+                  );
+                },
+                child: const Text('Home'),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('Open'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(Image), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
-    expect(find.byType(Text), findsNothing);
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.text('रोग जाँच्नुस्'), findsOneWidget);
 
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    expect(find.text('Open'), findsOneWidget);
+      await tester.tap(find.text('रोग जाँच्नुस्'));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      expect(find.text('Early Blight (Demo)'), findsOneWidget);
+      expect(find.text('ब्याक जानुस्'), findsOneWidget);
+
+      await tester.tap(find.text('ब्याक जानुस्'));
+      await tester.pumpAndSettle();
+      expect(find.text('Home'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Disease button texts match Tharu and English', (
+    WidgetTester tester,
+  ) async {
+    expect(AppLanguage.nepali.checkDiseaseButtonTitle, 'रोग जाँच्नुस्');
+    expect(AppLanguage.tharu.checkDiseaseButtonTitle, 'रोग चेक करो');
+    expect(AppLanguage.english.checkDiseaseButtonTitle, 'Check Disease');
+    expect(AppLanguage.nepali.goBackButtonTitle, 'ब्याक जानुस्');
+    expect(AppLanguage.tharu.goBackButtonTitle, 'फेन से सुरु करो');
+    expect(AppLanguage.english.goBackButtonTitle, 'Go Back');
   });
 }
